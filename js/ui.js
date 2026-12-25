@@ -229,8 +229,8 @@ NGP.UI = (function () {
         el.root.dataset.screen = name;
         el.root.dataset.pauseMode = S().get('pauseMode');
         el.pauseTip.textContent = scanMode()
-            ? 'Choose Pause, hold Enter, or click or tap Pause to open the menu.'
-            : 'Hold Enter or click or tap Pause to open the menu.';
+            ? 'Choose Pause to open the menu.'
+            : 'Hold ' + window.NarbeSwitchInput.label('select') + ' or tap Pause to open the menu.';
         NGP.Scene.setLive(name === 'play');
 
         if (name === 'settings') { openPage('top'); return; }
@@ -362,12 +362,11 @@ NGP.UI = (function () {
 
     /** Printed AND read aloud from these same lines, so the two never drift. */
     function helpLines() {
-        let auto = false;
-        try { auto = !!window.NarbeScanManager.getSettings().autoScan; } catch (e) { /* no scan manager */ }
+        const { auto, scan, select } = window.NarbeSwitchInput.hints();
         const lines = ['Choose the *Ball*, the *Ladybug* or the *Bee*.'];
         if (scanMode()) {
-            lines.push((auto ? '*Press to pop* and *Pause* highlight automatically. ' : '*Space* highlights *Press to pop* or *Pause*. ') +
-                '*Enter* chooses. You can also *click or tap anywhere on the picture* to play.');
+            lines.push((auto ? '*Press to pop* and *Pause* highlight automatically. ' : '*' + scan + '* highlights *Press to pop* or *Pause*. ') +
+                '*' + select + '* chooses. You can also *click or tap anywhere on the picture* to play.');
         } else {
             lines.push('Press a *switch* or *key*, or *click or tap* the picture to play. Release before pressing again.');
         }
@@ -381,9 +380,8 @@ NGP.UI = (function () {
         lines.push('Pops burst into *' + popShapes + '*. ' + (S().get('reactions') === 'same'
             ? '*Same Every Time* repeats a familiar pattern' + (S().get('sound') ? ' and sound.' : '.')
             : '*Mix It Up* varies the motion' + (S().get('sound') ? ' and playful sounds.' : '.')));
-        lines.push('*Hold Enter* or *click or tap Pause* to open the menu. *I Need Help* there calls a helper.');
-        lines.push(auto ? 'In the menus, the highlight moves by itself. *Enter* chooses.'
-                        : 'In the menus, *tap Space* to move the highlight and *hold Space* to go back. *Enter* chooses.');
+        lines.push((scanMode() ? 'Choose *Pause*' : 'Hold *' + select + '* or tap *Pause*') + ' to open the menu. *I Need Help* there calls a helper.');
+        lines.push(window.NarbeSwitchInput.menuHint());
         lines.push('Use *Settings* to adjust colors, size, position, pop shapes, sound and play.');
         lines.push('There is no score, no timer and no way to lose.');
         return lines;
@@ -521,18 +519,20 @@ NGP.UI = (function () {
         if (page === 'switches') {
             return [
                 {
-                    id: 'pause', label: 'Pause', value: () => scanMode() ? 'Scan to Pause' : 'Hold Enter',
-                    action: () => s.set('pauseMode', scanMode() ? 'hold' : 'scan'),
-                    after: () => scanMode()
+                    id: 'pause', label: 'Pause', value: () => scanMode() ? 'Scan to Pause' : 'Hold ' + window.NarbeSwitchInput.label('select'),
+                    action: () => {
+                        if (!window.NarbeSwitchInput?.tapEnabled?.()) s.set('pauseMode', scanMode() ? 'hold' : 'scan');
+                    },
+                    after: () => window.NarbeSwitchInput?.tapEnabled?.()
+                        ? 'Tap controls keep Pause in the scan. Your hold setting stays saved for regular play.'
+                        : scanMode()
                         ? 'Pause, scan to pause. In the game, the highlight moves between Press to pop and Pause.'
-                        : 'Pause, hold Enter. In the game, every press pops. Hold Enter to pause.'
+                        : 'In the game, every press pops. Hold ' + window.NarbeSwitchInput.label('select') + ' to pause.'
                 },
                 {
                     id: 'auto', label: 'Auto Scan', value: () => autoOn() ? 'On — One Switch' : 'Off — Two Switches',
                     action: () => { try { sm().toggleAutoScan(); } catch (e) { /* none */ } },
-                    after: () => autoOn()
-                        ? 'Auto scan on. One switch. The highlight moves by itself and Enter chooses.'
-                        : 'Auto scan off. Two switches. Space moves the highlight and Enter chooses.'
+                    after: () => window.NarbeSwitchInput.autoHint()
                 },
                 {
                     id: 'speed', label: 'Scan Speed', value: speedLabel,

@@ -160,7 +160,9 @@ NGP.Scene = (function () {
     /** A press. Every press gets something; presses closer than the cooldown count as one. */
     function press() {
         const now = performance.now() / 1000;
-        if (now - lastTapTime < C.tapCooldown) return false;
+        // A switch selection already passed the Hub's anti-tremor guard.
+        // Keep the local cooldown for pointer and gamepad presses.
+        if (!window.NarbeSwitchInput?.isSwitchAction?.() && now - lastTapTime < C.tapCooldown) return false;
         lastTapTime = now;
 
         const style = S().get('tapStyle');
